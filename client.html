@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rock, Paper, Scissors</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    button {
+      padding: 8px 12px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    #chat {
+      margin-top: 20px;
+      max-width: 400px;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: left;
+    }
+
+    .message {
+      padding: 5px;
+      border-bottom: 1px solid #ddd;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Rock, Paper, Scissors</h1>
+  <h2>Best Of Three</h2>
+  <div id="welcome" style="margin-bottom: 65px;"></div>
+  <h2 id="choice" style="margin-bottom: 65px;"></h2>
+  <div id="scoreboard" style="margin-bottom: 65px;">
+    <p>Pisteet:</p>
+    <h3 id="scores">-</h3>
+  </div>
+  <div>
+    <!-- Pelivalinnat -->
+    <button onclick="makeChoice('rock')">Rock</button>
+    <button onclick="makeChoice('paper')">Paper</button>
+    <button onclick="makeChoice('scissors')">Scissors</button>
+  </div>
+  <br>
+  <!-- uuden pelin aloitus -->
+  <button onclick="startNewGame()">New Game</button>
+
+
+  <div id="chat"></div>
+
+  <script>
+    const socket = io.connect("http://localhost:3010");
+
+    // tervetuloviesti
+    socket.on("welcome", (data) => {
+      document.getElementById("welcome").innerHTML = "Welcome, " + data.name + "!";
+    });
+    //näyttää pelajaan tekemän valinnan
+    socket.on("choice", (data) => {
+      document.getElementById("choice").innerHTML = "You chose: " + data.choice + "!";
+    });
+
+
+    //pelin chatin hallinta
+    socket.on("response", (data) => {
+      const chatBox = document.getElementById("chat");
+      const messageElement = document.createElement("p");
+      messageElement.classList.add("message");
+      messageElement.textContent = data.message;
+      chatBox.prepend(messageElement);
+    });
+
+    //pelaajan valinnan lähetys palvelimelle
+    function makeChoice(choice) {
+      socket.emit("choice", { choice: choice });
+    }
+    //chatin tyhjennys kun alkaa uusi peli
+    socket.on("clear_chat", () => {
+      const chatBox = document.getElementById("chat");
+      chatBox.innerHTML = '';
+    });
+    //tyhjennetään pelaajan valinta
+    socket.on("clear_choice", () => {
+
+      document.getElementById("choice").innerHTML = ''
+    });
+
+    //lähetetään palvelimelle pyyntö aloittaa uusi peli
+    function startNewGame() {
+      socket.emit("new_game");
+      const chatBox = document.getElementById("chat");
+      chatBox.innerHTML = '';
+      document.getElementById("choice").innerHTML = ''
+    }
+    //pisteiden päivitys
+    socket.on('score_update', (data) => {
+      let scoreText = '';
+      for (const name in data) {
+        scoreText += `${name}: ${data[name]} `;
+      }
+      document.getElementById('scores').innerText = scoreText.trim();
+    });
+    //pisteiden tyhjennys uuden pelin alkaessa
+    socket.on('clear_chat', () => {
+      document.getElementById('scores').innerText = '-';
+    });
+  </script>
+</body>
+
+</html>
